@@ -2,7 +2,8 @@
 
 A small payments wallet built to practice the problems real payment systems deal with: correctness, retries, and concurrency. Users sign up, add money, send money to each other, and see their transaction history.
 
-Live demo: (add link after deployment)
+Live demo: https://mini-wallet-6slz.onrender.com
+(Free hosting: the first load after idle takes about a minute, and the demo database resets whenever the app restarts.)
 
 ## What it does
 
@@ -62,6 +63,7 @@ Interactive docs are at `/docs` when the server is running.
 
 ## Known limitations
 
+- On the free hosting plan the SQLite database is wiped when the service restarts, so demo data does not last. A production setup would use a managed database such as Postgres.
 - The rate limiter keeps its counters in memory. They reset when the server restarts and would not be shared across several server copies. A real deployment would keep them in a shared store such as Redis.
 - There is no login. Anyone who knows a user id can act as that user. This project focuses on the money logic, not authentication.
 - SQLite locks the whole database on writes. For real concurrency I would move to MySQL or PostgreSQL with row-level locking.
