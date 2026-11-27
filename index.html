@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Wallet</title>
+<style>
+  :root {
+    --brand: #0B5D63;
+    --brand-deep: #084A4F;
+    --brand-soft: #DDEEEF;
+    --ink: #16282B;
+    --muted: #52686B;
+    --page: #F3F7F7;
+    --line: #D5E0E1;
+    --white: #FFFFFF;
+    --marigold: #F4B63F;
+    --green: #1B7A3E;
+    --green-soft: #DFF3E5;
+    --red: #B3261E;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .hidden { display: none !important; }
+
+  :focus-visible { outline: 3px solid #5BB5BB; outline-offset: 2px; }
+
+  /* top bar */
+  .topbar {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .mark {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--marigold);
+    color: var(--brand);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  .brand-name { font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+
+  .shell { max-width: 1040px; margin: 0 auto; padding: 0 20px 48px; }
+
+  /* buttons and fields */
+  .btn {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 12px 20px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--brand); color: var(--white); }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-deep); }
+  .btn-accent { background: var(--marigold); color: var(--ink); }
+  .btn-accent:hover:not(:disabled) { background: #E8A92A; }
+  .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn-ghost:hover:not(:disabled) { background: var(--brand-soft); }
+  .btn-small { padding: 7px 14px; font-size: 14px; }
+  .btn-block { width: 100%; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  input, select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .msg { min-height: 22px; margin-top: 10px; font-size: 14px; }
+  .ok { color: var(--green); }
+  .err { color: var(--red); }
+
+  /* sign in screen */
+  .auth { max-width: 440px; margin: 32px auto 0; }
+  .auth h1 { font-family: var(--font-display); font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .auth .lead { color: var(--muted); margin: 0 0 24px; }
+  .auth-box {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 22px;
+  }
+  .tabs {
+    display: flex;
+    background: var(--brand-soft);
+    border-radius: 999px;
+    padding: 4px;
+    margin-bottom: 20px;
+  }
+  .tab {
+    flex: 1;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    padding: 9px 12px;
+    cursor: pointer;
+  }
+  .tab.active { background: var(--white); color: var(--brand); }
+
+  /* wallet layout */
+  .app { display: grid; grid-template-columns: 340px 1fr; gap: 28px; align-items: start; margin-top: 8px; }
+
+  .panel {
+    position: sticky;
+    top: 20px;
+    background: var(--brand);
+    color: var(--white);
+    border-radius: 28px;
+    padding: 28px;
+  }
+  .panel .who { font-size: 16px; font-weight: 600; opacity: 0.95; }
+  .panel .idline { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 14px; opacity: 0.85; }
+  .panel .copy {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--white);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 999px;
+    padding: 3px 10px;
+    cursor: pointer;
+  }
+  .panel .copy:hover { background: rgba(255, 255, 255, 0.12); }
+  .bal-label { margin-top: 28px; font-size: 14px; opacity: 0.8; }
+  .balance {
+    font-family: var(--font-display);
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    margin: 2px 0 26px;
+    word-break: break-all;
+  }
+  .balance .paise { font-size: 22px; opacity: 0.7; letter-spacing: 0; }
+  .balance.flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { color: var(--marigold); } to { color: var(--white); } }
+
+  .panel .add-row { display: flex; gap: 8px; }
+  .panel .add-row input { flex: 1; min-width: 0; }
+  .panel label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .panel .msg.ok { color: #A6E8C2; }
+  .panel .msg.err { color: #FFB4AB; }
+
+  .main { min-width: 0; }
+  .send-box {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 22px;
+    margin-bottom: 32px;
+  }
+  h2 { font-family: var(--font-display); font-size: 19px; letter-spacing: -0.01em; margin: 0 0 14px; }
+  .send-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+  .send-grid .field { margin-bottom: 0; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+
+  /* history */
+  .history-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .history-head h2 { margin: 0; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters select { width: auto; padding: 8px 12px; font-size: 14px; }
+  .filters input { width: 150px; padding: 8px 12px; font-size: 14px; }
+
+  .ledger { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .avatar {
+    width: 42px; height: 42px;
+    flex: none;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .avatar.out { background: var(--brand-soft); color: var(--brand); }
+  .avatar.in { background: var(--green-soft); color: var(--green); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .title { font-weight: 600; }
+  .row .when { color: var(--muted); font-size: 14px; }
+  .row .right { text-align: right; flex: none; }
+  .amt { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .amt.in { color: var(--green); }
+  .row .meta { color: var(--muted); font-size: 13px; }
+
+  .empty { color: var(--muted); padding: 22px 0; }
+  .pager { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .pager .info { color: var(--muted); font-size: 14px; }
+  .updates { color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .panel { position: static; }
+    .send-grid { grid-template-columns: 1fr; }
+    .send-grid .field { margin-bottom: 4px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .balance.flash { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <span class="mark">&#8377;</span>
+      <span class="brand-name">Mini Wallet</span>
+    </div>
+    <button id="switchBtn" class="btn btn-ghost btn-small hidden" onclick="switchAccount()">Switch account</button>
+  </header>
+
+  <main class="shell">
+
+    <!-- sign in -->
+    <section id="accountBox" class="auth">
+      <h1>Send and receive money</h1>
+      <p class="lead">Create an account, add some money, and pay anyone with their user id.</p>
+
+      <div class="auth-box">
+        <div class="tabs" role="tablist">
+          <button id="tabCreate" class="tab active" role="tab" aria-selected="true" onclick="showTab('create')">Create account</button>
+          <button id="tabOpen" class="tab" role="tab" aria-selected="false" onclick="showTab('open')">Open existing</button>
+        </div>
+
+        <div id="createForm">
+          <div class="field">
+            <label for="name">Name</label>
+            <input id="name" autocomplete="name" onkeydown="if(event.key==='Enter')signup()">
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" autocomplete="email" onkeydown="if(event.key==='Enter')signup()">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="signup()">Create account</button>
+        </div>
+
+        <div id="openForm" class="hidden">
+          <div class="field">
+            <label for="loadId">User id</label>
+            <input id="loadId" type="number" min="1" onkeydown="if(event.key==='Enter')loadExisting()">
+          </div>
+          <button class="btn btn-primary btn-block" onclick="loadExisting()">Open wallet</button>
+        </div>
+
+        <div id="signupMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- wallet -->
+    <div id="walletArea" class="app hidden">
+      <aside class="panel">
+        <div id="welcome" class="who"></div>
+        <div class="idline">
+          <span id="idText"></span>
+          <button id="copyBtn" class="copy" onclick="copyId()">Copy id</button>
+        </div>
+
+        <div class="bal-label">Available balance</div>
+        <div id="balance" class="balance"></div>
+
+        <label for="depositAmount">Add money</label>
+        <div class="add-row">
+          <input id="depositAmount" type="number" min="0" step="0.01" placeholder="Amount in rupees" onkeydown="if(event.key==='Enter')deposit()">
+          <button class="btn btn-accent" onclick="deposit()">Add</button>
+        </div>
+        <div id="depositMsg" class="msg" role="status" aria-live="polite"></div>
+      </aside>
+
+      <div class="main">
+        <section class="send-box">
+          <h2>Send money</h2>
+          <div class="send-grid">
+            <div class="field">
+              <label for="toId">Receiver user id</label>
+              <input id="toId" type="number" min="1">
+            </div>
+            <div class="field">
+              <label for="sendAmount">Amount in rupees</label>
+              <input id="sendAmount" type="number" min="0" step="0.01" onkeydown="if(event.key==='Enter')sendMoney()">
+            </div>
+            <button id="sendBtn" class="btn btn-primary" onclick="sendMoney()">Send money</button>
+          </div>
+          <div id="sendMsg" class="msg" role="status" aria-live="polite"></div>
+          <div class="note">Pressing Send twice never pays twice. Each payment carries a unique key.</div>
+        </section>
+
+        <section>
+          <div class="history-head">
+            <h2>Transactions</h2>
+            <div class="filters">
+              <select id="direction" aria-label="Filter by direction" onchange="filtersChanged()">
+                <option value="">All</option>
+                <option value="sent">Sent</option>
+                <option value="received">Received</option>
+              </select>
+              <input id="minAmount" type="number" min="0" step="0.01" placeholder="Min rupees" aria-label="Minimum amount in rupees" onkeydown="if(event.key==='Enter')filtersChanged()">
+              <button class="btn btn-ghost btn-small" onclick="filtersChanged()">Apply</button>
+            </div>
+          </div>
+
+          <ul id="historyList" class="ledger"></ul>
+          <div id="historyEmpty" class="empty hidden"></div>
+
+          <div id="pager" class="pager">
+            <button id="prevBtn" class="btn btn-ghost btn-small" onclick="changePage(-1)">Previous</button>
+            <button id="nextBtn" class="btn btn-ghost btn-small" onclick="changePage(1)">Next</button>
+            <span id="pageInfo" class="info"></span>
+          </div>
+          <div class="updates">Updates automatically every 5 seconds.</div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+<script>
+  const LIMIT = 5;
+  const SESSION_KEY = "walletUserId";
+  let currentUserId = null;
+  let page = 1;
+  let totalPages = 1;
+  let lastBalance = null;
+
+  // used for idempotency: same payload + not yet successful = same key
+  let lastPayload = null;
+  let lastKey = null;
+  let sending = false;
+
+  function $(id) { return document.getElementById(id); }
+
+  function rupees(paise) {
+    return "\u20B9" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // money is stored as whole paise on the server, so convert once here
+  function toPaise(value) { return Math.round(parseFloat(value) * 100); }
+
+  // the server sends UTC time without a timezone label, so mark it as UTC
+  // and let the browser convert it to the user's local time
+  function formatTime(value) {
+    let text = String(value).replace(" ", "T");
+    if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(text)) text += "Z";
+    const d = new Date(text);
+    return isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+  }
+
+  function setMsg(id, text, ok) {
+    const el = $(id);
+    el.textContent = text;
+    el.className = "msg " + (ok ? "ok" : "err");
+  }
+
+  function clearMsg(id) {
+    const el = $(id);
+    el.textContent = "";
+    el.className = "msg";
+  }
+
+  function errText(data) {
+    if (data && typeof data.detail === "string") return data.detail;
+    if (data && Array.isArray(data.detail)) return data.detail.map(d => d.msg).join(", ");
+    return "Something went wrong";
+  }
+
+  function makeEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;  // textContent keeps text from running as HTML
+    return el;
+  }
+
+  async function api(path, options) {
+    const res = await fetch(path, options);
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* no JSON body */ }
+    return { res, data };
+  }
+
+  function jsonPost(path, body, extraHeaders) {
+    return api(path, {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, extraHeaders || {}),
+      body: JSON.stringify(body)
+    });
+  }
+
+  function showTab(which) {
+    const create = which === "create";
+    $("createForm").classList.toggle("hidden", !create);
+    $("openForm").classList.toggle("hidden", create);
+    $("tabCreate").classList.toggle("active", create);
+    $("tabOpen").classList.toggle("active", !create);
+    $("tabCreate").setAttribute("aria-selected", String(create));
+    $("tabOpen").setAttribute("aria-selected", String(!create));
+    clearMsg("signupMsg");
+  }
+
+  async function signup() {
+    const name = $("name").value.trim();
+    const email = $("email").value.trim();
+    if (!name || !email) { setMsg("signupMsg", "Enter your name and email.", false); return; }
+    try {
+      const { res, data } = await jsonPost("/signup", { name, email });
+      if (res.ok) {
+        await setUser(data.id);
+        setMsg("depositMsg", "Account created. Add some money to get started.", true);
+      } else {
+        setMsg("signupMsg", errText(data), false);
+      }
+    } catch (e) {
+      setMsg("signupMsg", "Network error. Is the server running?", false);
+    }
+  }
+
+  async function loadExisting() {
+    const id = parseInt($("loadId").value, 10);
+    if (!id) { setMsg("signupMsg", "Enter a user id.", false); return; }
+    try {
+      const { res, data } = await api("/users/" + id);
+      if (res.ok) {
+        await setUser(id);
+      } else {
+        setMsg("signupMsg", errText(data), false);
+      }
+    } catch (e) {
+      setMsg("signupMsg", "Network error. Is the server running?", false);
+    }
+  }
+
+  async function setUser(id) {
+    currentUserId = id;
+    page = 1;
+    lastPayload = null;
+    lastKey = null;
+    lastBalance = null;
+    try { sessionStorage.setItem(SESSION_KEY, String(id)); } catch (e) { /* storage not available */ }
+    $("accountBox").classList.add("hidden");
+    $("walletArea").classList.remove("hidden");
+    $("switchBtn").classList.remove("hidden");
+    clearMsg("signupMsg");
+    clearMsg("depositMsg");
+    clearMsg("sendMsg");
+    await refreshUser();
+    await loadHistory();
+  }
+
+  function switchAccount() {
+    currentUserId = null;
+    lastPayload = null;
+    lastKey = null;
+    lastBalance = null;
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+    $("walletArea").classList.add("hidden");
+    $("switchBtn").classList.add("hidden");
+    $("accountBox").classList.remove("hidden");
+    $("historyList").innerHTML = "";
+    clearMsg("signupMsg");
+    clearMsg("depositMsg");
+    clearMsg("sendMsg");
+  }
+
+  // after a page refresh, go back to the account this tab was using
+  async function restoreSession() {
+    let saved = null;
+    try { saved = sessionStorage.getItem(SESSION_KEY); } catch (e) { /* ignore */ }
+    const id = parseInt(saved, 10);
+    if (!id) return;
+    try {
+      const { res } = await api("/users/" + id);
+      if (res.ok) {
+        await setUser(id);
+      } else {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+    } catch (e) { /* server not reachable, stay on the sign in screen */ }
+  }
+
+  function renderBalance(paise) {
+    const el = $("balance");
+    const whole = Math.floor(paise / 100).toLocaleString("en-IN");
+    const frac = String(paise % 100).padStart(2, "0");
+    el.textContent = "";
+    el.appendChild(document.createTextNode("\u20B9" + whole));
+    el.appendChild(makeEl("span", "paise", "." + frac));
+    el.setAttribute("aria-label", rupees(paise));
+
+    // flash briefly when the balance changes
+    if (lastBalance !== null && lastBalance !== paise) {
+      el.classList.remove("flash");
+      void el.offsetWidth;  // restarts the animation
+      el.classList.add("flash");
+    }
+    lastBalance = paise;
+  }
+
+  async function refreshUser() {
+    const { res, data } = await api("/users/" + currentUserId);
+    if (res.ok) {
+      $("welcome").textContent = data.name;
+      $("idText").textContent = "User id " + data.id;
+      renderBalance(data.balance);
+    }
+  }
+
+  async function copyId() {
+    try {
+      await navigator.clipboard.writeText(String(currentUserId));
+      $("copyBtn").textContent = "Copied";
+      setTimeout(() => { $("copyBtn").textContent = "Copy id"; }, 1500);
+    } catch (e) { /* clipboard not available */ }
+  }
+
+  async function deposit() {
+    const amount = toPaise($("depositAmount").value);
+    if (!amount || amount <= 0) { setMsg("depositMsg", "Enter an amount greater than zero.", false); return; }
+    try {
+      const { res, data } = await jsonPost("/users/" + currentUserId + "/deposit", { amount });
+      if (res.ok) {
+        setMsg("depositMsg", "Added " + rupees(amount) + ".", true);
+        $("depositAmount").value = "";
+        await refreshUser();
+      } else {
+        setMsg("depositMsg", errText(data), false);
+      }
+    } catch (e) {
+      setMsg("depositMsg", "Network error. Try again.", false);
+    }
+  }
+
+  async function sendMoney() {
+    if (sending) return;  // blocks double-clicks while a request is running
+
+    const toId = parseInt($("toId").value, 10);
+    const amount = toPaise($("sendAmount").value);
+    if (!toId || !amount || amount <= 0) { setMsg("sendMsg", "Enter a receiver id and an amount greater than zero.", false); return; }
+
+    const payload = JSON.stringify({ from_user_id: currentUserId, to_user_id: toId, amount: amount });
+    // new details = new payment = new key; same details after a failure = retry with the same key
+    if (payload !== lastPayload) {
+      lastPayload = payload;
+      lastKey = crypto.randomUUID();
+    }
+
+    sending = true;
+    $("sendBtn").disabled = true;
+    try {
+      const { res, data } = await api("/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": lastKey },
+        body: payload
+      });
+
+      if (res.ok) {
+        const note = res.status === 200 ? "This payment was already processed. " : "";
+        setMsg("sendMsg", note + "Sent " + rupees(amount) + " to user " + toId + ". Transaction " + data.transaction_id + ".", true);
+        lastPayload = null;
+        lastKey = null;
+        $("sendAmount").value = "";
+        await refreshUser();
+        page = 1;
+        await loadHistory();
+      } else if (res.status === 429) {
+        const wait = res.headers.get("retry-after");
+        setMsg("sendMsg", "Too many transfers. Try again in " + wait + " seconds.", false);
+      } else {
+        setMsg("sendMsg", errText(data), false);
+      }
+    } catch (e) {
+      setMsg("sendMsg", "Network error. Press Send money again to retry safely.", false);
+    } finally {
+      sending = false;
+      $("sendBtn").disabled = false;
+    }
+  }
+
+  function filtersChanged() {
+    page = 1;
+    loadHistory();
+  }
+
+  function changePage(step) {
+    page += step;
+    loadHistory();
+  }
+
+  async function loadHistory() {
+    if (!currentUserId) return;
+    let url = "/users/" + currentUserId + "/transactions?page=" + page + "&limit=" + LIMIT;
+    const direction = $("direction").value;
+    const minRaw = $("minAmount").value;
+    if (direction) url += "&direction=" + direction;
+    if (minRaw) {
+      const minAmount = toPaise(minRaw);
+      if (minAmount >= 1) url += "&min_amount=" + minAmount;
+    }
+
+    try {
+      const { res, data } = await api(url);
+      if (!res.ok) return;
+
+      totalPages = Math.max(1, Math.ceil(data.total / LIMIT));
+      const list = $("historyList");
+      list.innerHTML = "";
+
+      data.transactions.forEach(t => {
+        const sent = t.from_user_id === currentUserId;
+        const otherId = sent ? t.to_user_id : t.from_user_id;
+
+        const li = makeEl("li", "row");
+        li.appendChild(makeEl("div", "avatar " + (sent ? "out" : "in"), "#" + otherId));
+
+        const mid = makeEl("div", "grow");
+        mid.appendChild(makeEl("div", "title", sent ? "Sent to user " + otherId : "Received from user " + otherId));
+        mid.appendChild(makeEl("div", "when", formatTime(t.created_at)));
+        li.appendChild(mid);
+
+        const right = makeEl("div", "right");
+        right.appendChild(makeEl("div", "amt " + (sent ? "out" : "in"), (sent ? "-" : "+") + rupees(t.amount)));
+        right.appendChild(makeEl("div", "meta", "Transaction " + t.id + (t.status !== "success" ? ", " + t.status : "")));
+        li.appendChild(right);
+
+        list.appendChild(li);
+      });
+
+      const empty = $("historyEmpty");
+      if (data.transactions.length === 0) {
+        empty.textContent = (direction || minRaw)
+          ? "No transactions match these filters."
+          : "No transactions yet. Send money to see it here.";
+        empty.classList.remove("hidden");
+      } else {
+        empty.classList.add("hidden");
+      }
+
+      $("pager").classList.toggle("hidden", data.total <= LIMIT);
+      $("pageInfo").textContent = "Page " + page + " of " + totalPages;
+      $("prevBtn").disabled = page <= 1;
+      $("nextBtn").disabled = page >= totalPages;
+    } catch (e) {
+      /* ignore network errors here */
+    }
+  }
+
+  // check for new money every 5 seconds
+  setInterval(async () => {
+    if (currentUserId && !sending) {
+      try {
+        await refreshUser();
+        await loadHistory();
+      } catch (e) { /* ignore */ }
+    }
+  }, 5000);
+
+  restoreSession();
+</script>
+</body>
+</html>
